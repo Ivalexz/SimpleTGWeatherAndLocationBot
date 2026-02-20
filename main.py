@@ -19,36 +19,32 @@ location = {}  # зберігає локації юзерів
 
 location_btn = ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text="Відправити локацію", request_location=True)],
-            [KeyboardButton(text="/ShowWeather")],
-            [KeyboardButton(text="/ShowCity")]
+            [KeyboardButton(text="Відправити локацію", request_location=True)]
         ],
     resize_keyboard=True,
     one_time_keyboard=True
 )
 
+info_btn = ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text="ShowCity"), KeyboardButton(text="ShowWeather")],
+            [KeyboardButton(text="Clear")]
+        ],
+    resize_keyboard=True
+)
+
 @disp.message(CommandStart())
 async def startH(msg: Message):
-    keyb = InlineKeyboardMarkup(inline_keyboard=[
-               [
-                   InlineKeyboardButton(text="Clear",callback_data="clear")
-               ]
-                            ])
-    btnClear = ReplyKeyboardMarkup(
-        keyboard=[
-            [KeyboardButton(text = "Clear")]
-        ],  resize_keyboard =True
-    )
-    await msg.answer("Привіт, Я новий бот",
+    await msg.answer("Привіт, я новий бот, який показує погоду та твоє місцезнаходження. Будь ласка, надішли свою локацію :)",
                      reply_markup=location_btn)
 
 
 @disp.message(F.location) # фільтр- спрацьовує тільки якщо є локація
 async def save_location(message: Message):
     location[message.from_user.id] = (message.location.latitude, message.location.longitude)
-    await message.answer("Локація збережена", location=location[message.from_user.id])
+    await message.answer("Локація збережена", location=location[message.from_user.id], reply_markup=info_btn)
 
-@disp.message(Command("ShowCity"))
+@disp.message(F.text =="ShowCity")
 async def showCity(msg: Message):
     if msg.from_user.id in location:
         lat, lon = location[msg.from_user.id]
@@ -65,7 +61,7 @@ async def showCity(msg: Message):
         await msg.answer("Будь ласка, спочатку надішліть свою локацію")
 
 
-@disp.message(Command("ShowWeather"))
+@disp.message(F.text == "ShowWeather")
 async def showWeather(msg: Message):
     if msg.from_user.id in location:
         lat, lon = location[msg.from_user.id]
@@ -92,17 +88,6 @@ async def clear(message: Message):
         except :
             pass
 
-@disp.callback_query(F.data == "clear")
-async def clear(callback: CallbackQuery):
-    print("Method clear run")
-    chatId= callback.message.chat.id
-    msgId = callback.message.message_id
-    for i in range(10):
-        try:
-            print("Try started")
-            await mybot.delete_message(chatId, msgId-i)
-        except :
-            pass
 
 async def startBot():
     await disp.start_polling(mybot)
